@@ -73,6 +73,11 @@ npm run preview
 - Local telemetry SQLite database: `$DSH_HOME/storages/dsh-1501token-usage/usage.db` (defaults to `~/.dsh/storages/dsh-1501token-usage/usage.db`).
 - All host tool log files are opened **read-only**; this plugin never modifies host tool files and makes **zero** outbound network requests.
 
+## Acknowledgements / 致谢与参考
+
+- **[TokenView](https://github.com/Fei2411/TokenView)** (Apache-2.0) — Inspiration and reference for Antigravity `gen_metadata` protobuf fingerprint extraction, A/B canary variant detection, streaming decode speed (`tok/s`) calculation, and cache hit gauge presentation.
+- **[CC Switch](https://github.com/farion1231/cc-switch)** — Inspiration for unified multi-tool AI usage telemetry, token cache semantics calibration, and model pricing structure.
+
 ## License
 
 [MIT](./LICENSE)
