@@ -3,6 +3,9 @@
 > Zero-dependency multi-tool local AI token, cost, prompt-cache savings, decode speed (`tok/s`) & backend model fingerprint telemetry plugin for **DeepSeek Harness**.  
 > 零外部依赖的 **DeepSeek Harness** 跨工具 AI Token、费用、缓存省钱、解码速度与后端模型指纹遥测插件。
 
+https://github.com/user-attachments/assets/317b06ac-b9a6-427b-8ded-1c7e677ced21
+
+
 ## Features / 核心特性
 
 - **Zero External Dependencies / 零第三方依赖**  
