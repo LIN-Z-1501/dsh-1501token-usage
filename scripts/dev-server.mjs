@@ -8,6 +8,7 @@
  */
 
 import http from 'node:http';
+import { pipeline } from 'node:stream/promises';
 import { createRuntime } from '../lib/index.js';
 
 const args = process.argv.slice(2);
@@ -60,10 +61,11 @@ const server = http.createServer(async (req, res) => {
     const fetchRes = await route.fetch(fetchReq);
     const outHeaders = {};
     fetchRes.headers.forEach((v, k) => { outHeaders[k] = v; });
-    const outBuf = Buffer.from(await fetchRes.arrayBuffer());
     res.writeHead(fetchRes.status, outHeaders);
-    res.end(outBuf);
+    if (fetchRes.body) await pipeline(fetchRes.body, res);
+    else res.end();
   } catch (err) {
+    if (res.headersSent) return res.destroy();
     res.writeHead(500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: err?.message || String(err) }));
   }

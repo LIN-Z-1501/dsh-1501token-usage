@@ -650,6 +650,7 @@ html[data-theme="light"] .tool-chip.active {
   justify-content: space-between;
   gap: 8px;
 }
+#kpi-unpriced { margin-top: 6px; color: var(--accent-text); font-size: 12px; }
 .kpi-sub strong { color: var(--text-2); font-weight: 600; }
 
 .token-bar {
@@ -1519,6 +1520,7 @@ html[data-theme="light"] .tm-icon {
           <span><span data-i18n="kpi.avgReq">均次</span> <strong class="mono" id="kpi-avg-cost">$0.0000</strong></span>
           <span class="mono" id="kpi-models-cnt">0</span>
         </div>
+        <div id="kpi-unpriced" hidden></div>
       </div>
 
       <div class="panel kpi-card">
@@ -1699,7 +1701,7 @@ html[data-theme="light"] .tm-icon {
           <span class="status-pill active_direct" id="engine-badge">--</span>
         </div>
         <div style="font-size:12.5px;color:var(--text-2);" data-i18n="radar.bannerDesc">
-          零外部依赖，纯本地只读扫描本机各 AI 编程工具日志，绝不读取聊天正文、绝不上传外网；内置 286+ 模型单价库，开箱即用。
+          插件在本机只读解析日志，含正文的记录可能进入内存。统计库不保存聊天正文，插件不主动上传日志。Grok 仅统计会话文件数量和最近修改时间。
         </div>
         <div class="mono" style="font-size:11px;color:var(--text-3);margin-top:6px;word-break:break-all;" id="engine-stats">--</div>
       </div>
@@ -2062,7 +2064,7 @@ html[data-theme="light"] .tm-icon {
       'pager.prev': '上一页',
       'pager.next': '下一页',
       'radar.bannerTitle': '本地独立遥测引擎 · 自动探测与直读',
-      'radar.bannerDesc': '零外部依赖，纯本地只读扫描本机各 AI 编程工具日志，绝不读取聊天正文、绝不上传外网；内置 286+ 模型单价库，开箱即用。',
+      'radar.bannerDesc': '插件在本机只读解析日志，含正文的记录可能进入内存。统计库不保存聊天正文，插件不主动上传日志。Grok 仅统计会话文件数量和最近修改时间。',
       'radar.rescan': '立即重新扫描',
       'radar.secCore': '核心主力工具',
       'radar.secDetected': '本机已自动探测到的其他 AI 工具',
@@ -2172,7 +2174,12 @@ html[data-theme="light"] .tm-icon {
       'drawer.semInc': 'OpenAI / Codex 包含式（已自动减去缓存避免重复计费）',
       'drawer.semExc': '独立增量式（新增输入 + 缓存读取分别计费）',
       'drawer.dataSource': '数据来源',
-      'drawer.http': 'HTTP 状态',
+      'drawer.http': '请求状态',
+      'drawer.failed': '失败',
+      'drawer.unknown': '未知',
+      'cost.unpriced': '未定价',
+      'cost.excluded': '{n} 次请求未定价，未计入费用',
+      'toast.syncChanges': '新增 {n} 条，更新 {u} 条，去重 {d} 条',
       'drawer.session': '会话 ID',
       'radar.ready': '独立直读 · {n} 个引擎就绪',
       'radar.stats': '本地库：{db}  |  已入库 {logs} 条明细{hist}  |  内置 {models} 个模型定价  |  上次扫描：{t}',
@@ -2302,7 +2309,7 @@ html[data-theme="light"] .tm-icon {
       'pager.prev': 'Prev',
       'pager.next': 'Next',
       'radar.bannerTitle': 'Standalone Local Telemetry Engine · Auto-Discovery',
-      'radar.bannerDesc': 'Zero external dependencies. Read-only local log scanning — never reads chat content, never uploads data. Ships with 286+ built-in model prices.',
+      'radar.bannerDesc': 'Logs are parsed locally in read-only mode. Message text may enter memory. The telemetry database excludes chat text and the plugin does not upload logs. Grok detection uses only file counts and modification times.',
       'radar.rescan': 'Rescan Now',
       'radar.secCore': 'Core Tools',
       'radar.secDetected': 'Other Detected AI Tools',
@@ -2411,7 +2418,12 @@ html[data-theme="light"] .tm-icon {
       'drawer.semInc': 'Inclusive (OpenAI/Codex: cached tokens subtracted from input)',
       'drawer.semExc': 'Exclusive (fresh input + cache read billed separately)',
       'drawer.dataSource': 'Data Source',
-      'drawer.http': 'HTTP Status',
+      'drawer.http': 'Request status',
+      'drawer.failed': 'Failed',
+      'drawer.unknown': 'Unknown',
+      'cost.unpriced': 'Unpriced',
+      'cost.excluded': '{n} unpriced requests excluded from cost',
+      'toast.syncChanges': '{n} added, {u} updated, {d} duplicates removed',
       'drawer.session': 'Session ID',
       'radar.ready': 'Direct Local · {n} engines ready',
       'radar.stats': 'DB: {db}  |  {logs} logs{hist}  |  {models} model prices  |  Last scan: {t}',
@@ -2581,6 +2593,10 @@ html[data-theme="light"] .tm-icon {
     if (val >= 0.01) return sym + val.toFixed(3);
     if (val === 0) return sym + '0.00';
     return sym + val.toFixed(4);
+  }
+
+  function logCost(row, amount, digits) {
+    return row.is_priced === false ? t('cost.unpriced') : fmtMoney(amount, digits);
   }
 
   function fmtTokens(n) {
@@ -2775,7 +2791,10 @@ html[data-theme="light"] .tm-icon {
       deltaEl.className = `kpi-tag ${pct > 15 ? 'warn' : 'good'}`;
     }
 
-    $('#kpi-avg-cost').textContent = fmtMoney(s.avg_cost_per_req, 4);
+    const unpriced = s.unpriced_requests || 0;
+    $('#kpi-unpriced').hidden = !unpriced;
+    $('#kpi-unpriced').textContent = t('cost.excluded', { n: fmtInt(unpriced) });
+    $('#kpi-avg-cost').textContent = unpriced && unpriced === s.request_count ? '—' : fmtMoney(s.avg_cost_per_req, 4);
     $('#kpi-models-cnt').textContent = t('models.count', { n: s.active_models_count });
 
     const tot = Math.max(1, s.total_tokens);
@@ -3091,7 +3110,7 @@ html[data-theme="light"] .tm-icon {
         <td class="r mono">${fmtInt(r.fresh_input_tokens)}</td>
         <td class="r">${hitGaugeHtml(r.cache_hit_pct, r.cache_read_tokens)}</td>
         <td class="r mono">${fmtInt(r.output_tokens)}</td>
-        <td class="r mono cost-cell">${fmtMoney(r.total_cost_usd, 4)}</td>
+        <td class="r mono cost-cell">${logCost(r, r.total_cost_usd, 4)}</td>
       </tr>
     `).join('');
 
@@ -3099,7 +3118,7 @@ html[data-theme="light"] .tm-icon {
       <div class="m-log-card" data-idx="${i}">
         <div class="m-log-top">
           <span class="m-log-model">${esc(r.model)}</span>
-          <span class="m-log-cost">${fmtMoney(r.total_cost_usd, 4)}</span>
+          <span class="m-log-cost">${logCost(r, r.total_cost_usd, 4)}</span>
         </div>
         <div class="m-log-sub" style="margin-bottom:5px;">
           <span>${esc(r.app_name)} · ${fmtTime(r.created_at, withDate)}</span>
@@ -3129,15 +3148,19 @@ html[data-theme="light"] .tm-icon {
     $('#drawer-sub').textContent = `${r.app_name} · ${fmtTime(r.created_at, true)}`;
     const semText = r.input_token_semantics === 1 ? t('drawer.semInc') : t('drawer.semExc');
     const hitPct = Number(r.cache_hit_pct || 0);
+    const status = [
+      r.has_error ? t('drawer.failed') : '',
+      r.status_code ? `HTTP ${r.status_code}` : '',
+    ].filter(Boolean).join(' · ') || t('drawer.unknown');
     $('#drawer-body').innerHTML = `
       <div class="kv-card hero">
         <div style="display:flex;justify-content:space-between;align-items:baseline;">
           <span style="font-size:12px;color:var(--text-2);">${esc(t('drawer.totalCost'))}</span>
-          <span class="mono" style="font-size:24px;font-weight:700;color:var(--text-hero);">${fmtMoney(r.total_cost_usd, 5)}</span>
+          <span class="mono" style="font-size:24px;font-weight:700;color:var(--text-hero);">${logCost(r, r.total_cost_usd, 5)}</span>
         </div>
         <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:var(--green-text);font-weight:550;">
           <span>${esc(t('drawer.cacheSaved'))}</span>
-          <span class="mono">${fmtMoney(r.cache_savings_usd, 5)}</span>
+          <span class="mono">${logCost(r, r.cache_savings_usd, 5)}</span>
         </div>
       </div>
 
@@ -3151,10 +3174,10 @@ html[data-theme="light"] .tm-icon {
       </div>
 
       <div class="kv-card">
-        <div class="kv-row"><span class="kv-k">${esc(t('drawer.freshIn'))}</span><span class="kv-v">${fmtInt(r.fresh_input_tokens)} (${fmtMoney(r.input_cost_usd, 5)})</span></div>
-        <div class="kv-row"><span class="kv-k">${esc(t('drawer.cacheRead'))}</span><span class="kv-v" style="color:var(--green-text)">${fmtInt(r.cache_read_tokens)} (${fmtMoney(r.cache_read_cost_usd, 5)})</span></div>
-        <div class="kv-row"><span class="kv-k">${esc(t('drawer.cacheCreate'))}</span><span class="kv-v">${fmtInt(r.cache_creation_tokens)} (${fmtMoney(r.cache_creation_cost_usd, 5)})</span></div>
-        <div class="kv-row"><span class="kv-k">${esc(t('drawer.output'))}</span><span class="kv-v">${fmtInt(r.output_tokens)} (${fmtMoney(r.output_cost_usd, 5)})</span></div>
+        <div class="kv-row"><span class="kv-k">${esc(t('drawer.freshIn'))}</span><span class="kv-v">${fmtInt(r.fresh_input_tokens)} (${logCost(r, r.input_cost_usd, 5)})</span></div>
+        <div class="kv-row"><span class="kv-k">${esc(t('drawer.cacheRead'))}</span><span class="kv-v" style="color:var(--green-text)">${fmtInt(r.cache_read_tokens)} (${logCost(r, r.cache_read_cost_usd, 5)})</span></div>
+        <div class="kv-row"><span class="kv-k">${esc(t('drawer.cacheCreate'))}</span><span class="kv-v">${fmtInt(r.cache_creation_tokens)} (${logCost(r, r.cache_creation_cost_usd, 5)})</span></div>
+        <div class="kv-row"><span class="kv-k">${esc(t('drawer.output'))}</span><span class="kv-v">${fmtInt(r.output_tokens)} (${logCost(r, r.output_cost_usd, 5)})</span></div>
         <div class="kv-row"><span class="kv-k">${esc(t('drawer.totalTok'))}</span><span class="kv-v" style="font-weight:700">${fmtInt(r.total_tokens)}</span></div>
       </div>
 
@@ -3163,7 +3186,7 @@ html[data-theme="light"] .tm-icon {
         <div class="kv-row"><span class="kv-k">${esc(t('drawer.effort'))}</span><span class="kv-v">${esc(r.reasoning_effort || t('drawer.effortStd'))}</span></div>
         <div class="kv-row"><span class="kv-k">${esc(t('drawer.sem'))}</span><span class="kv-v" style="font-family:var(--font-sans);font-size:11.5px;">${esc(semText)}</span></div>
         <div class="kv-row"><span class="kv-k">${esc(t('drawer.dataSource'))}</span><span class="kv-v">${esc(r.data_source)}</span></div>
-        <div class="kv-row"><span class="kv-k">${esc(t('drawer.http'))}</span><span class="kv-v">HTTP ${r.status_code}</span></div>
+        <div class="kv-row"><span class="kv-k">${esc(t('drawer.http'))}</span><span class="kv-v">${esc(status)}</span></div>
         <div class="kv-row"><span class="kv-k">${esc(t('drawer.session'))}</span><span class="kv-v">${esc(r.session_id || '—')}</span></div>
       </div>
     `;
@@ -3182,6 +3205,17 @@ html[data-theme="light"] .tm-icon {
   }
 
   // ── View 2: Logs ────────────────────────────────────────────────────
+  function logFilters() {
+    return new URLSearchParams({
+      range: $('#log-range').value,
+      app: $('#log-app').value,
+      model: $('#log-model').value,
+      fingerprint: STATE.logsFingerprint,
+      q: $('#log-search').value.trim(),
+      sort: $('#log-sort').value,
+    });
+  }
+
   async function loadLogs() {
     if (STATE.offlineMode) return;
     const fpChip = $('#log-fp-chip');
@@ -3191,16 +3225,9 @@ html[data-theme="light"] .tm-icon {
     } else {
       fpChip.classList.remove('show');
     }
-    const params = new URLSearchParams({
-      range: $('#log-range').value,
-      app: $('#log-app').value,
-      model: $('#log-model').value,
-      fingerprint: STATE.logsFingerprint,
-      q: $('#log-search').value.trim(),
-      sort: $('#log-sort').value,
-      page: String(STATE.logsPage),
-      page_size: '35',
-    });
+    const params = logFilters();
+    params.set('page', String(STATE.logsPage));
+    params.set('page_size', '35');
     try {
       const res = await apiGet(`/logs?${params.toString()}`);
       $('#logs-count-sub').textContent = t('logs.count', { n: fmtInt(res.total) });
@@ -3476,9 +3503,13 @@ html[data-theme="light"] .tm-icon {
       const res = await apiPost('/sync');
       const r = res.result || {};
       const added = Number(r.total_inserted || 0);
-      showToast(added > 0
-        ? t('toast.syncNew', { ms: r.elapsed_ms || 0, n: added })
-        : t('toast.syncUpToDate', { ms: r.elapsed_ms || 0 }));
+      if (r.errors?.length) {
+        showToast(t('toast.syncFail', { err: r.errors.join(', ') }));
+      } else if (r.total_updated || r.total_removed) {
+        showToast(t('toast.syncChanges', { n: added, u: r.total_updated, d: r.total_removed }));
+      } else {
+        showToast(t(added ? 'toast.syncNew' : 'toast.syncUpToDate', { ms: r.elapsed_ms || 0, n: added }));
+      }
       await loadOverview();
       if (STATE.view === 'tools') loadTools();
       if (STATE.view === 'logs') loadLogs();
@@ -3650,7 +3681,7 @@ html[data-theme="light"] .tm-icon {
   $('#logs-next').addEventListener('click', () => { STATE.logsPage++; loadLogs(); });
   $('#btn-export-csv').addEventListener('click', () => {
     if (STATE.offlineMode) return showToast(t('toast.offlineExport'));
-    window.location.href = `${API_BASE}/export/csv?range=${encodeURIComponent($('#log-range').value)}&app=${encodeURIComponent($('#log-app').value)}`;
+    window.location.href = `${API_BASE}/export/csv?${logFilters()}`;
   });
 
   $('#fx-rate-input').value = String(STATE.fxRate);

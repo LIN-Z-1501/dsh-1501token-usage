@@ -8,7 +8,7 @@
 - **Zero External Dependencies / 零第三方依赖**  
   Built purely on Node 24 built-ins (`node:sqlite` + `node:zlib` native Zstd). No Python, no native compilation, works out of the box on **Windows, macOS, and Linux**.
 - **Privacy First & Clean Box / 纯本地只读 & 空盒交付**  
-  Ships with zero pre-recorded user data. When installed, it initializes a fresh local database on your machine (`$DSH_HOME/storages/dsh-1501token-usage/usage.db`), reads only numeric telemetry fields (token counts, model IDs, timing) in read-only mode, never reads chat body content, and never uploads anything over the network.
+  Ships with zero pre-recorded user data. When installed, it initializes a fresh local database on your machine (`$DSH_HOME/storages/dsh-1501token-usage/usage.db`) and parses local logs in read-only mode. Records containing chat text may enter memory. The telemetry database stores usage, model and session identifiers, timestamps, pricing and file metadata. It does not store message bodies. The plugin does not upload logs.
 - **Direct Readers + 16-Tool Radar / 跨工具直读 + 16 工具自动探测**
 
   | Category | Tools | Format |
@@ -17,7 +17,7 @@
   | **Direct Readers** | Antigravity | `~/.gemini/antigravity/brain` JSONL + `conversations/*.db` Protobuf |
   | **Direct Readers** | Codex | `~/.codex/sessions` & `archived_sessions` JSONL (inclusive cache calibration) |
   | **Direct Readers** | Claude Code | `~/.claude/projects/**/*.jsonl` (`message.id` deduplication) |
-  | **Session Probe** | Grok Build | `~/.grok/agent-host-daemon/sessions/*/session.sqlite` (read-only metadata) |
+  | **Session Probe** | Grok Build | `~/.grok/agent-host-daemon/sessions/*/session.sqlite` (file count and modification times only) |
   | **Radar / Reserved** | Claude Desktop, OpenCode, Cursor, WorkBuddy, ZCode, Gemini CLI, Cline / Roo Code, GitHub Copilot, Windsurf, Aider, OpenClaw | Cross-platform path auto-detection |
 
 - **Model Fingerprints & Speed / 模型指纹与解码速度**  
@@ -53,12 +53,17 @@ dsh plugin --profile desktop add ./dsh-1501token-usage
 - Click **Token Usage** in the DeepSeek Harness left sidebar footer, or press **`Alt+U`** to toggle the full-page dashboard (`Esc` to close).
 - Toggle **中 / EN**, **USD / CNY**, and **Light / Dark** anytime from the top bar.
 
+Requests without a known price still count toward token totals. The overview reports how many requests are excluded from estimated spend. CSV exports include all matching records across pages and leave unpriced amounts blank.
+
+On the first sync after upgrading, the collector rescans available logs to reconcile duplicated Codex snapshots and incomplete Claude messages. Existing history without source logs cannot be verified and is retained.
+
 ## Local Preview / 独立开发预览
 
 You can inspect the dashboard directly in a browser without launching DeepSeek Harness:
 
 ```bash
 npm run check
+npm test
 npm run preview
 # Open http://127.0.0.1:1515
 ```

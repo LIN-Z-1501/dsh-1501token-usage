@@ -4,7 +4,7 @@
 
 ## 核心功能
 
-- **纯本地只读直读（绝不上传外网、绝不读取聊天正文）**：使用 Node 24 内置 `node:sqlite` 与 `node:zlib`（原生 Zstd）直接解析各工具本机日志中的 Token 计数、模型名与耗时字段。
+- **本机只读解析**：使用 Node 24 内置 `node:sqlite` 与 `node:zlib`（原生 Zstd）直接解析各工具本机日志中的 Token 计数、模型名与耗时字段。
 - **跨工具覆盖**：
   - **核心直读**：DeepSeek Harness（`.dsh/sessions/*.jsonl.zstd`）、Antigravity（脑区日志 + `conversations/*.db` 模型指纹与速度）、Codex（含缓存口径自动校准）、Claude Code（按 `message.id` 流式去重）、Grok Build（只读会话探测）。
   - **16 工具自动探测雷达**：跨 Windows / macOS / Linux 自动识别 Claude Desktop、OpenCode、Cursor、WorkBuddy、ZCode、Gemini CLI、Cline / Roo Code、GitHub Copilot、Windsurf、Aider、OpenClaw。
@@ -16,4 +16,10 @@
 ## 数据存放与隐私
 
 - 本插件的汇总数据库独立存放在 `$DSH_HOME/storages/dsh-1501token-usage/usage.db`（默认 `~/.dsh/storages/dsh-1501token-usage/usage.db`）。
-- 仅在用户本机以只读方式解析日志中的数值型统计字段，不发起任何外部网络请求。
+- 日志在本地只读解析，含聊天正文的记录可能进入内存。统计库保存用量、模型和会话标识、耗时、费用及文件元数据，不保存聊天正文。插件不主动上传日志。Grok 探测仅统计会话文件数量和最近修改时间。
+
+## 统计与升级
+
+- 缺少可靠模型或单价的请求仍统计 Token。概览单独列出未计入费用的请求数。缓存命中率以缓存读取量除以新输入、缓存读取和缓存创建量之和。
+- 导出 CSV 会保留明细页的筛选与排序，包含所有匹配的分页记录。未定价的费用和节省金额留空。
+- 升级后首次同步会重新扫描可用日志，校正 Codex 重复快照和 Claude 未完成的流式统计。原日志已删除的历史记录会保留，无法自动核实。

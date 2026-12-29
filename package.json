@@ -28,6 +28,7 @@
     "README.md"
   ],
   "scripts": {
+    "test": "node --test",
     "preview": "node scripts/dev-server.mjs",
     "check": "node --check lib/collector.js && node --check lib/service.js && node --check lib/index.js && node --check lib/client.js"
   },
