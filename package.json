@@ -1,0 +1,76 @@
+{
+  "name": "dsh-1501token-usage",
+  "version": "1.0.0",
+  "description": "Zero-dependency multi-tool local AI token, cost, cache-savings, speed (tok/s) & model fingerprint telemetry plugin for DeepSeek Harness (Antigravity, Codex, DSH, Claude Code, Grok + 16-tool radar). Bilingual ZH/EN, Dark & Light themes.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0",
+    "dsh": ">=0.2.0"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/*.js",
+    "web/index.html",
+    "assets/default_pricing.json",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "cordis.patch.yml",
+    "icon.svg",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "preview": "node scripts/dev-server.mjs",
+    "check": "node --check lib/collector.js && node --check lib/service.js && node --check lib/index.js && node --check lib/client.js"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "token-usage",
+    "cost-tracker",
+    "ai-telemetry",
+    "antigravity",
+    "codex",
+    "claude-code",
+    "1501-studio"
+  ],
+  "author": {
+    "name": "1501 STUDIO",
+    "url": "https://github.com/LIN-Z-1501"
+  },
+  "homepage": "https://github.com/LIN-Z-1501/dsh-1501token-usage#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LIN-Z-1501/dsh-1501token-usage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LIN-Z-1501/dsh-1501token-usage/issues"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.0.1-rc <2"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

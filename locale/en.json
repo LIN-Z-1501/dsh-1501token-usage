@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "1501 Token Usage",
+    "description": "Zero-dependency local AI token, cost, prompt-cache savings, decode speed (tok/s) & backend model fingerprint dashboard. Direct read-only readers for Antigravity, Codex, DSH, Claude Code, Grok + 16-tool radar. Bilingual ZH/EN, Dark & Light themes.",
+    "detail": "docs/DETAIL.md"
+  }
+}

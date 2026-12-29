@@ -1,0 +1,8 @@
+# dsh-1501token-usage bundle layer — mounts the local multi-tool AI token & cost telemetry host & sidebar UI.
+- insert:
+    - id: token-usage-1501
+      name: dsh-1501token-usage
+      config:
+        pollMs: 2500
+        fullSweepMs: 60000
+        autoSyncOnStart: true
